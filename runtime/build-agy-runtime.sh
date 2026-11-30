@@ -134,21 +134,24 @@ PYEOF
 }
 
 resolve_ubuntu_base() {
-  local uarch="$1" name="ubuntu-base-$UBUNTU_VERSION-base-$uarch.tar.gz"
+  local uarch="$1"
+  local name="ubuntu-base-$UBUNTU_VERSION-base-$uarch.tar.gz"
   local file="$CACHE/ubuntu/$name"
   fetch "$UBUNTU_MIRROR/$name" "$file" "${PIN[$name]:-}"
   printf '%s' "$file"
 }
 
 resolve_node_dist() {
-  local narch="$1" name="node-v$NODE_VERSION-linux-$narch.tar.xz"
+  local narch="$1"
+  local name="node-v$NODE_VERSION-linux-$narch.tar.xz"
   local file="$CACHE/node/$name"
   fetch "$NODE_MIRROR/v$NODE_VERSION/$name" "$file" "${PIN[$name]:-}"
   printf '%s' "$file"
 }
 
 resolve_python_dist() {
-  local tarch="$1" name="cpython-$PYTHON_VERSION+$PBS_RELEASE-$tarch-unknown-linux-gnu-install_only_stripped.tar.gz"
+  local tarch="$1"
+  local name="cpython-$PYTHON_VERSION+$PBS_RELEASE-$tarch-unknown-linux-gnu-install_only_stripped.tar.gz"
   local file="$CACHE/python/$name"
   fetch "$PBS_OFFICIAL/$PBS_RELEASE/${name//+/%2B}" "$file" "${PIN[$name]:-}"
   printf '%s' "$file"
