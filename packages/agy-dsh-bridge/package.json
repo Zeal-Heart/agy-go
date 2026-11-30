@@ -1,0 +1,25 @@
+{
+  "name": "@agy-go/agy-dsh-bridge",
+  "version": "0.1.0",
+  "description": "Zero-dependency HTTP RPC + WebSocket Mux gateway translating ccch1mneyyy/dsh-Go wire protocol into Antigravity CLI ACP (agy acp --stdio).",
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./lib/http-gateway.mjs",
+  "exports": {
+    ".": "./lib/http-gateway.mjs",
+    "./acp": "./lib/acp-client.mjs",
+    "./store": "./lib/session-store.mjs",
+    "./ws": "./lib/ws-server.mjs"
+  },
+  "bin": {
+    "agy-bridge": "./bin/agy-bridge.mjs",
+    "dsh": "./bin/dsh-shim.mjs"
+  },
+  "scripts": {
+    "start": "node ./bin/agy-bridge.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

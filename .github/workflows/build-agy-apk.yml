@@ -1,0 +1,98 @@
+name: Build AGY Go Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agy-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.47.7"
+  NODE_VERSION: "24.22.1"
+  GRADLE_VERSION: "9.3.1"
+
+jobs:
+  build-apk:
+    name: Build arm64-v8a Release APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Test agy-dsh-bridge unit suite
+        run: node --test packages/agy-dsh-bridge/test/*.test.mjs
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate original AGY Go assets and brand marks
+        run: |
+          python3 tooling/generate_agy_assets.py
+          python3 app/tool/make_brand_mark.py
+
+      - name: Restore runtime download cache
+        uses: actions/cache@v4
+        with:
+          path: runtime/.cache
+          key: agy-runtime-cache-v1-${{ hashFiles('runtime/build-agy-runtime.sh', 'packages/agy-dsh-bridge/package.json') }}
+          restore-keys: agy-runtime-cache-v1-
+
+      - name: Build Antigravity arm64-v8a runtime
+        run: bash runtime/build-agy-runtime.sh --abi arm64-v8a
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Generate Flutter l10n and resolve dependencies
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          python3 tool/l10n_merge.py
+
+      - name: Build Android arm64-v8a Release APK
+        working-directory: app
+        run: |
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
+          flutter build apk --release --flavor arm64 --target-platform android-arm64
+
+      - name: Stage APK artifact
+        run: cp app/build/app/outputs/flutter-apk/app-arm64-release.apk AGY-Go-arm64-v8a-release.apk
+
+      - name: Upload AGY-Go-arm64-v8a-release.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: AGY-Go-arm64-v8a-release.apk
+          path: AGY-Go-arm64-v8a-release.apk
+          if-no-files-found: error
+          retention-days: 30
